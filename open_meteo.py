@@ -14,6 +14,10 @@ VARIABLES = (
     "temperature_2m", "apparent_temperature", "relative_humidity_2m", "weather_code",
     "cloud_cover", "uv_index", "wind_speed_10m", "wind_gusts_10m", "precipitation",
 )
+VARIABLES_DIARIAS = (
+    "temperature_2m_min", "temperature_2m_max", "precipitation_sum",
+    "precipitation_probability_max", "wind_gusts_10m_max",
+)
 CIELO = {
     0: "Despejado", 1: "Mayormente despejado", 2: "Algo nublado", 3: "Cubierto",
     45: "Niebla", 48: "Niebla con escarcha",
@@ -97,25 +101,27 @@ def _interpretar(datos: dict, ahora: datetime) -> TiempoActual:
     )
 
 
-def parametros(lat: float, lon: float) -> dict:
+def parametros(lat: float, lon: float, pronostico: bool = False) -> dict:
     if not (isfinite(lat) and isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180):
         raise TiempoNoDisponible
-    return {
+    params = {
         "latitude": lat, "longitude": lon, "current": ",".join(VARIABLES),
         "timezone": "auto", "timeformat": "unixtime", "forecast_days": 1,
         "temperature_unit": "celsius", "wind_speed_unit": "kmh", "precipitation_unit": "mm",
     }
+    if pronostico:
+        params.update(daily=",".join(VARIABLES_DIARIAS), forecast_days=3)
+    return params
 
 
 def interpretar_respuesta(datos: dict) -> TiempoActual:
     return _interpretar(datos, datetime.now(timezone.utc))
 
 
-def obtener(lat: float, lon: float) -> TiempoActual:
-    """Pide la estimación de la franja actual, en °C, km/h y mm."""
+def descargar(parametros: dict) -> dict:
     try:
         respuesta = requests.get(
-            URL, params=parametros(lat, lon), timeout=(4, 7),
+            URL, params=parametros, timeout=(4, 7),
         )
         respuesta.raise_for_status()
         datos = respuesta.json()
@@ -126,4 +132,9 @@ def obtener(lat: float, lon: float) -> TiempoActual:
     except (requests.RequestException, ValueError) as error:
         _LOG.warning("Open-Meteo: %s", type(error).__name__)
         raise TiempoNoDisponible from error
-    return interpretar_respuesta(datos)
+    return datos
+
+
+def obtener(lat: float, lon: float) -> TiempoActual:
+    """Pide la estimación de la franja actual, en °C, km/h y mm."""
+    return interpretar_respuesta(descargar(parametros(lat, lon)))

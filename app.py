@@ -31,7 +31,6 @@ VALORES_INICIALES = {
     "mapa_revision": 0,       # sube cada vez que hay que volver a armar el mapa de dibujo
     "centro_mapa": config.PUEBLOS["Rosario"],
     "pueblo": "Rosario",
-    "cultivo": "soja",
     "ventana": config.VENTANA_DEFECTO,
     "finanzas": False,
     "chat": [],
@@ -39,7 +38,7 @@ VALORES_INICIALES = {
     "ctx_clave": None,
 }
 # Opciones que se eligen con controles: así no se pierden al pasar de una sección a otra
-PERSISTENTES = ("lote_activo", "pueblo", "cultivo", "ventana", "finanzas")
+PERSISTENTES = ("lote_activo", "pueblo", "ventana", "finanzas")
 
 for clave in PERSISTENTES:
     if clave in st.session_state:
@@ -51,9 +50,9 @@ css = (ui.RAIZ / "assets" / "estilo.css").read_text(encoding="utf-8")
 st.markdown(f"<style>{css}\n{iconos.css_botones(ICONOS_BOTONES)}</style>", unsafe_allow_html=True)
 
 paginas = [
-    st.Page(ui.PAGINA_INICIO, title="Inicio", default=True),
+    st.Page(ui.PAGINA_INICIO, title="Clima", default=True),
     st.Page(ui.PAGINA_CAMPO, title="Mi campo"),
-    st.Page(ui.PAGINA_INFO, title="Información"),
+    st.Page(ui.PAGINA_INFO, title="Niveles"),
 ]
 actual = st.navigation(paginas, position="hidden")
 
@@ -69,5 +68,5 @@ with st.container(horizontal=True, vertical_alignment="center", key="barra"):
 
 actual.run()
 
-ui.html(f'<div class="pie">{config.CREDITO_PROYECTO}<br>Datos del clima: NASA POWER. '
+ui.html(f'<div class="pie">{config.CREDITO_PROYECTO}<br>Datos del clima: NASA POWER y Open-Meteo. '
         'Para decisiones importantes, charlalo con tu agrónomo.</div>')

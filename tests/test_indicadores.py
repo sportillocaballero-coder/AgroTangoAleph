@@ -75,6 +75,14 @@ def test_exceso_de_lluvia_avisa():
     assert any("anegamiento" in a for a in ev["advertencias"])
 
 
+def test_no_compara_lluvia_con_un_promedio_mensual_incompleto():
+    df = _df(30, lluvia=3)
+    _, i, ev = ind.analizar(df, {"lluvia": {1: 3}}, lat=-33, fecha_fin=date(2023, 1, 15),
+                           ventana=30, cultivo="soja")
+    assert i["lluvia_mm"] == 90 and i["lluvia_pct"] is None
+    assert ev["niveles"]["lluvia_pct"] == "sin_datos"
+
+
 def test_datos_faltantes_se_informan():
     lluvia = [3.0] * 10 + [np.nan] * 20
     df = _df(30, lluvia=lluvia)

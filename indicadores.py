@@ -119,8 +119,10 @@ def calcular_indicadores(serie: pd.DataFrame, cultivo: str = "soja") -> dict:
     racha, racha_ini, racha_fin = None, None, None
     if hay_lluvia:
         lluvia_mm = float(serie.loc[ok_lluvia, "lluvia"].sum())
-        normal_mm = float(serie.loc[ok_lluvia, "lluvia_normal"].sum())
-        lluvia_pct = 100 * lluvia_mm / normal_mm if normal_mm > 0.5 else None
+        valores_normales = serie.loc[ok_lluvia, "lluvia_normal"]
+        if valores_normales.notna().all():
+            normal_mm = float(valores_normales.sum())
+            lluvia_pct = 100 * lluvia_mm / normal_mm if normal_mm > 0.5 else None
         dias_con_lluvia = int((serie["lluvia"] >= config.DIA_SECO_MM).sum())
         mayor_lluvia = float(serie["lluvia"].max())
         fecha_mayor_lluvia = serie["lluvia"].idxmax().date() if mayor_lluvia > 0 else None
@@ -197,8 +199,8 @@ def _riesgo(valor: float, sin_riesgo: float, riesgo_max: float) -> float:
     return 100 * min(max(t, 0.0), 1.0)
 
 
-NOMBRES_INDICADORES = {"lluvia_pct": "la lluvia", "dias_estres_30d": "los días de mucho calor",
-                       "balance_mm_dia": "el agua en la zona", "racha_seca": "los días secos seguidos"}
+NOMBRES_INDICADORES = {"lluvia_pct": "la comparación de lluvia", "dias_estres_30d": "los días de mucho calor",
+                       "balance_mm_dia": "la lluvia frente a la demanda de agua", "racha_seca": "los días secos seguidos"}
 
 
 def evaluar(ind: dict) -> dict:

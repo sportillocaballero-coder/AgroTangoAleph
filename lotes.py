@@ -1,7 +1,9 @@
 """Dibujo de lotes y elección del punto de consulta dentro del contorno."""
 from __future__ import annotations
 
+import json
 import math
+from datetime import date
 
 from branca.element import Element, MacroElement
 from folium import FeatureGroup, Map
@@ -10,6 +12,11 @@ from folium.template import Template
 from shapely import affinity
 from shapely.errors import GEOSException
 from shapely.geometry import shape
+
+import config
+
+RIEGO_OPCIONES = ("Sin informar", "Secano", "Con riego")
+SUELO_OPCIONES = ("Sin informar", "Arenoso", "Franco", "Arcilloso", "Otro")
 
 # Botones del mapa más grandes y con su nombre escrito al lado, para que se entienda qué hace cada uno.
 ESTILO_HERRAMIENTAS = """
@@ -124,3 +131,31 @@ def hectareas(geometria: dict | None) -> float | None:
     lat0 = math.radians(figura.centroid.y)
     metros = affinity.scale(figura, xfact=111_320 * math.cos(lat0), yfact=110_574, origin=(0, 0))
     return metros.area / 10_000
+
+
+def leer_ficha(contenido: bytes) -> dict:
+    """Recupera fichas exportadas por el panel, incluidas las de la versión anterior."""
+    if len(contenido) > 500_000:
+        raise ValueError("La ficha supera el tamaño de un lote.")
+    try:
+        ficha = json.loads(contenido)
+        lote = ficha["lote"]
+        punto = {"type": "Point", "coordinates": [lote.get("lon"), lote.get("lat")]}
+        lat, lon, geometria = punto_de_consulta({"geometry": lote.get("contorno") or punto})
+        nombre = str(lote.get("nombre", "")).strip()[:40]
+        cultivo = lote.get("cultivo")
+        if not cultivo:
+            anterior = (ficha.get("cultivo") or {}).get("nombre")
+            cultivo = next((clave for clave, datos in config.CULTIVOS.items() if datos["nombre"] == anterior), "soja")
+        fecha_siembra = date.fromisoformat(lote["fecha_siembra"]) if lote.get("fecha_siembra") else None
+    except (AttributeError, KeyError, TypeError, ValueError, RecursionError) as error:
+        raise ValueError("No pudimos leer la ficha. Elegí un archivo JSON exportado desde Mi campo.") from error
+    return {
+        "nombre": nombre or None, "lat": lat, "lon": lon,
+        "contorno": geometria if geometria["type"] == "Polygon" else None,
+        "origen": "zona" if lote.get("origen", "zona" if nombre.startswith("Zona de ") else "lote") == "zona" else "lote",
+        "cultivo": cultivo if isinstance(cultivo, str) and cultivo in config.CULTIVOS else "soja",
+        "riego": lote.get("riego") if lote.get("riego") in RIEGO_OPCIONES else RIEGO_OPCIONES[0],
+        "suelo": lote.get("suelo") if lote.get("suelo") in SUELO_OPCIONES else SUELO_OPCIONES[0],
+        "fecha_siembra": fecha_siembra,
+    }

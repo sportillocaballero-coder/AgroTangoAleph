@@ -1,21 +1,15 @@
 # Agrotango · El clima de tu zona, en criollo
 
-Marcá tu campo para mirar cuánto llovió y cuánto calor hizo en la zona. Agrotango resume los datos
-de NASA POWER en un semáforo y **Tango** te cuenta en criollo qué conviene revisar en el campo.
+Agrotango tiene tres niveles para distintos usos en el campo.
 
-En **Mi campo**, **El tiempo ahora** muestra la estimación de Open-Meteo para la zona del lote activo.
-Tango usa ese mismo dato y su hora para responder por escrito o por voz sobre las condiciones actuales.
-
-La página está pensada para que la use cualquier persona, de cualquier edad: letra grande, poco texto,
-botones grandes y tres secciones fijas arriba:
-
-| Sección | Qué hay |
+| Nivel | Qué incluye |
 |---|---|
-| **Inicio** | Cómo está tu campo hoy (si ya lo marcaste), cómo se usa en 3 pasos y qué quiere decir cada color. |
-| **Mi campo** | Tus lotes. Si no tenés, elegís tu pueblo o dibujás el lote: tocás **Dibujar lote**, marcás las esquinas y cerrás tocando el primer punto. Cada lote muestra su semáforo, sus hectáreas y la charla con Tango. |
-| **Información** | Para qué existe Agrotango, en qué se diferencia de otras plataformas y de dónde salen los datos. |
+| **1 · Acceso libre** | Búsqueda de localidades argentinas con Georef, tiempo y pronóstico con Open-Meteo, lluvia reciente de NASA POWER y guía de términos. |
+| **2 · Mi campo** | Panel por invitación con lotes dibujados, fichas de cultivo, suelo y riego, revisión del terreno, semáforo climático y Tango. |
+| **3 · Monitoreo en campo** | Servicio previsto con asesor humano y sensores instalados en distintos sectores del campo. |
 
-Los lotes se guardan mientras la página está abierta. La ficha descargable incluye el contorno dibujado.
+El panel mantiene los lotes dentro de la sesión. La ficha JSON conserva el contorno y los datos ingresados.
+Se puede recuperar desde **Agregar lote → Ingresar coordenadas o abrir una ficha**.
 
 El mismo análisis se puede ver en **Modo Finanzas**: un **score de riesgo climático de 0 a 100** por lote, pensado
 para bancos, aseguradoras y acopios que deciden un crédito, un seguro o un adelanto de cosecha.
@@ -31,7 +25,7 @@ NASA POWER (diario + climatología)  →  indicadores.py  →  semáforo + score
         nasa_power.py                  (funciones puras)        config.py                 llm.py
 ```
 
-1. **Datos**: se consulta hasta hoy, hora argentina, y se muestra la última fecha con lluvia y temperaturas completas.
+1. **Datos**: se consulta hasta hoy, hora argentina, y se informa la fecha y cobertura de las estimaciones disponibles.
 2. **Indicadores** sobre los últimos 30, 60 o 90 días disponibles, con el promedio histórico como referencia:
    - **Lluvia acumulada vs. lo normal** (%), con la climatología mensual prorrateada por día.
    - **Días de estrés térmico** (temperatura máxima > 35 °C).
@@ -48,6 +42,10 @@ NASA POWER (diario + climatología)  →  indicadores.py  →  semáforo + score
    Algunas respuestas salen directo de la app, sin IA: **por qué lote empezar la recorrida** (ordena tus lotes por
    riesgo), el aviso de que **todavía no hay pronóstico** cuando preguntan por mañana, y las respuestas por reglas
    si el servicio de conversación falla o habla de un campo que no es el tuyo.
+5. **Antes de sembrar** estima la pendiente cerca del punto marcado a partir de nueve alturas de Copernicus DEM
+   (90 m de resolución) y calcula la lluvia anual habitual con NASA POWER. Usa filtros preliminares de pendiente
+   (revisión desde 15 %, restricción para siembra mecanizada desde 35 %) y secano (hasta 200 mm anuales).
+   El semáforo describe el clima reciente por separado. La inspección de suelo, agua y manejo queda a cargo del asesor.
 
 ## Correrlo en tu compu
 
@@ -62,6 +60,9 @@ streamlit run app.py
 ```
 
 Se abre en <http://localhost:8501>.
+
+Para abrir **Mi campo**, configurá `AGROTANGO_PANEL_CODE` en `.streamlit/secrets.toml` o en el entorno de Render.
+El código de invitación habilita la sesión. El acceso libre funciona sin código.
 
 ### Usar la voz de Tango
 

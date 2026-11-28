@@ -52,18 +52,23 @@ def _etiqueta_final(fig: go.Figure, x, y, texto: str) -> None:
 def lluvia_acumulada(serie: pd.DataFrame) -> go.Figure:
     """Lluvia acumulada vs. lo normal para esas fechas, con el faltante sombreado."""
     fig = go.Figure()
-    fig.add_trace(go.Scatter(
-        x=serie.index, y=serie["normal_acum"], name="Lo habitual para estas fechas",
-        line=dict(color=REFERENCIA, width=2, dash="dash"), hovertemplate="%{y:.0f} mm",
-    ))
+    con_lluvia = serie["lluvia"].notna()
+    comparable = con_lluvia.any() and serie.loc[con_lluvia, "lluvia_normal"].notna().all()
+    if comparable:
+        fig.add_trace(go.Scatter(
+            x=serie.index, y=serie["normal_acum"], name="Lo habitual para estas fechas",
+            line=dict(color=REFERENCIA, width=2, dash="dash"), hovertemplate="%{y:.0f} mm",
+        ))
     fig.add_trace(go.Scatter(
         x=serie.index, y=serie["lluvia_acum"], name="Lluvia acumulada",
-        line=dict(color=SERIE_AGUA, width=2), fill="tonexty", fillcolor="rgba(63,155,224,.12)",
+        line=dict(color=SERIE_AGUA, width=2), fill="tonexty" if comparable else None,
+        fillcolor="rgba(63,155,224,.12)",
         hovertemplate="%{y:.0f} mm",
     ))
     x_fin = serie.index[-1]
     _etiqueta_final(fig, x_fin, serie["lluvia_acum"].iloc[-1], f"Llovió {serie['lluvia_acum'].iloc[-1]:.0f} mm")
-    _etiqueta_final(fig, x_fin, serie["normal_acum"].iloc[-1], f"Habitual {serie['normal_acum'].iloc[-1]:.0f} mm")
+    if comparable:
+        _etiqueta_final(fig, x_fin, serie["normal_acum"].iloc[-1], f"Habitual {serie['normal_acum'].iloc[-1]:.0f} mm")
     return _base(fig, " mm")
 
 

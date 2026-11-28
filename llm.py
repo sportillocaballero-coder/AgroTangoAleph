@@ -405,6 +405,10 @@ def ask_tango_stream(contexto: dict, pregunta: str, historial: list[dict] | None
     if autoria:
         yield autoria
         return
+    aptitud = contexto.get("aptitud")
+    if aptitud and re.search(r"\b(?:sembr\w*|plantar|aptitud|ladera|pendiente|relieve)\b", pregunta, re.I):
+        yield f"{aptitud['titulo']}. {aptitud['detalle']}"
+        return
     if _FUTURO.search(pregunta):
         yield RESPUESTA_SIN_PRONOSTICO
         return

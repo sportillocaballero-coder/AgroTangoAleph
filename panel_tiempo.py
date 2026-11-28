@@ -1,27 +1,20 @@
 """Bloque de tiempo actual, listo para montar dentro de la página del lote."""
 from __future__ import annotations
 
-from pathlib import Path
-from time import time
+from datetime import date, datetime, timedelta, timezone
 
 import streamlit as st
 
+import consulta_publica
 import open_meteo
 
 
 @st.cache_data(ttl=600, max_entries=256, show_spinner=False)
-def _consultar(lat: float, lon: float) -> open_meteo.TiempoActual | None:
+def _consultar(parametros: dict) -> dict | None:
     try:
-        return open_meteo.obtener(lat, lon)
+        return open_meteo.descargar(parametros)
     except open_meteo.TiempoNoDisponible:
         return None
-
-
-_navegador = st.components.v2.component(
-    "tiempo_actual_navegador",
-    html="<span hidden></span>",
-    js=(Path(__file__).with_name("assets") / "tiempo_actual.js").read_text(encoding="utf-8"),
-)
 
 
 def _formato(valor: float | None, unidad: str = "") -> str:
@@ -30,27 +23,63 @@ def _formato(valor: float | None, unidad: str = "") -> str:
     return f"{valor:.1f}".removesuffix(".0").replace(".", ",") + unidad
 
 
-def mostrar(lat: float, lon: float) -> open_meteo.TiempoActual | None:
+def _mostrar_pronostico(respuesta: dict) -> None:
+    st.subheader("Próximos días", anchor=False)
+    diario = respuesta.get("daily")
+    fechas = diario.get("time") if isinstance(diario, dict) else None
+    if not isinstance(fechas, list) or not fechas:
+        st.caption("Por ahora no pudimos traer el pronóstico.")
+        return
+
+    def valor(clave: str, i: int, unidad: str = "") -> str:
+        serie = diario.get(clave)
+        dato = serie[i] if isinstance(serie, list) and i < len(serie) else None
+        return _formato(dato if type(dato) in (float, int) else None, unidad)
+
+    filas = []
+    offset = respuesta.get("utc_offset_seconds", 0)
+    zona = timezone(timedelta(seconds=offset)) if type(offset) is int and abs(offset) < 86400 else timezone.utc
+    for i, fecha in enumerate(fechas[:3]):
+        try:
+            fecha_local = datetime.fromtimestamp(fecha, zona).date() if type(fecha) is int else date.fromisoformat(fecha)
+        except (TypeError, ValueError, OverflowError, OSError):
+            continue
+        filas.append({
+            "Día": f"{('Hoy', 'Mañana', 'Pasado')[i]} · {fecha_local:%d/%m}",
+            "Mín.": valor("temperature_2m_min", i, " °C"),
+            "Máx.": valor("temperature_2m_max", i, " °C"),
+            "Lluvia estimada": valor("precipitation_sum", i, " mm"),
+            "Prob. máx.": valor("precipitation_probability_max", i, " %"),
+            "Ráfagas": valor("wind_gusts_10m_max", i, " km/h"),
+        })
+    if filas:
+        st.dataframe(filas, hide_index=True, width="stretch")
+        st.caption("Pronóstico de Open-Meteo. La probabilidad indica el momento del día con más chance de precipitación.")
+    else:
+        st.caption("Por ahora no pudimos traer el pronóstico.")
+
+
+def mostrar(lat: float, lon: float, *, pronostico: bool = False) -> open_meteo.TiempoActual | None:
     """Muestra el tiempo de la zona y devuelve la misma estimación para el asistente."""
     with st.container(key="tiempo_actual"):
         st.subheader("El tiempo ahora", anchor=False)
         lat, lon = round(lat, 2), round(lon, 2)
-        datos = _consultar(lat, lon)
-        if datos is None:
-            resultado = _navegador(
-                key=f"tiempo_web_{lat}_{lon}_{int(time() // 600)}",
-                data={"url": open_meteo.URL, "parametros": open_meteo.parametros(lat, lon)},
-                default={"respuesta": None},
-                on_respuesta_change=lambda: None,
+        parametros = open_meteo.parametros(lat, lon, pronostico)
+        respuesta = _consultar(parametros)
+        if respuesta is None:
+            respuesta = consulta_publica.desde_navegador(
+                open_meteo.URL, parametros, clave=f"tiempo_{lat}_{lon}_{pronostico}",
             )
-            if resultado.respuesta is None:
+            if respuesta is None:
                 st.caption("Buscando el tiempo actual…")
                 return None
-            try:
-                datos = open_meteo.interpretar_respuesta(resultado.respuesta)
-            except open_meteo.TiempoNoDisponible:
-                st.caption("Por ahora no pudimos traer el tiempo actual.")
-                return None
+        try:
+            datos = open_meteo.interpretar_respuesta(respuesta)
+        except open_meteo.TiempoNoDisponible:
+            st.caption("Por ahora no pudimos traer el tiempo actual.")
+            if pronostico:
+                _mostrar_pronostico(respuesta if isinstance(respuesta, dict) else {})
+            return None
 
         if datos.cielo:
             st.markdown(f"**{datos.cielo}**")
@@ -78,4 +107,6 @@ def mostrar(lat: float, lon: float) -> open_meteo.TiempoActual | None:
             f"Estimación para el {datos.fecha_local:%d/%m a las %H:%M} (hora local). "
             "Fuente [Open-Meteo](https://open-meteo.com/)."
         )
+        if pronostico:
+            _mostrar_pronostico(respuesta)
     return datos

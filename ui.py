@@ -86,12 +86,12 @@ def analizar_lote(lote: dict, ventana: int, cultivo: str) -> Analisis | str:
             clima, _ = nasa_power.obtener_climatologia(lat, lon)
     except nasa_power.NasaPowerError as e:
         return str(e)
-    completos = df.dropna(subset=["lluvia", "tmax", "tmin"])
-    if completos.empty:
+    con_datos = df.dropna(subset=["lluvia", "tmax", "tmin"], how="all")
+    if con_datos.empty:
         return "Faltan datos de lluvia o temperatura para esta zona."
-    fin = min(fecha, completos.index[-1].date())
-    if origen == "respaldo" and (fecha - fin).days > config.MAX_DIAS_RESPALDO:
-        return "No hay conexión y la copia guardada es vieja. Probá de nuevo en un rato."
+    fin = min(fecha, con_datos.index[-1].date())
+    if (fecha - fin).days > config.MAX_DIAS_RESPALDO:
+        return f"Los datos más recientes de esta zona son del {fin:%d/%m/%Y}. Por ahora no alcanzan para un semáforo actual."
     serie, ind, ev = indicadores.analizar(df, clima, lat=lat, fecha_fin=fin, ventana=ventana, cultivo=cultivo)
     evol = _evolucion(df, clima, lat, fin, cultivo)
     return Analisis(serie, ind, ev, evol, indicadores.alerta_desde(evol), fin, fecha, origen, clima)
@@ -99,7 +99,7 @@ def analizar_lote(lote: dict, ventana: int, cultivo: str) -> Analisis | str:
 
 def nota_datos(a: Analisis) -> None:
     """Una sola línea con la fecha de los datos (y si son de la copia guardada)."""
-    texto = f"Datos de la NASA hasta el {a.fin:%d/%m/%Y}"
+    texto = f"Estimación de la zona (~50 km) · NASA POWER hasta el {a.fin:%d/%m/%Y}"
     if a.ind["dias_completos"] < a.ind["ventana_dias"]:
         texto += f" · {a.ind['dias_completos']} de {a.ind['ventana_dias']} días completos"
     if a.origen == "respaldo":
@@ -154,10 +154,10 @@ def tarjetas(ind: dict, ev: dict) -> None:
         calor = _tarjeta("Días de mucho calor", "—", "", faltan("maxima"), "sin_datos")
 
     if ind["balance_mm"] is not None:
-        agua = _tarjeta("Agua en la zona", num(ind["balance_mm"]), "mm", "lluvia menos lo que se evaporó",
+        agua = _tarjeta("Lluvia y demanda de agua", num(ind["balance_mm"]), "mm", "lluvia menos la demanda estimada del clima",
                         nv["balance_mm_dia"])
     else:
-        agua = _tarjeta("Agua en la zona", "—", "", faltan("agua"), "sin_datos")
+        agua = _tarjeta("Lluvia y demanda de agua", "—", "", faltan("agua"), "sin_datos")
 
     if ind["racha_seca"] is not None:
         secos = _tarjeta("Días secos seguidos", str(ind["racha_seca"]), "días", "sin lluvia que sirva (menos de 1 mm)",

@@ -3,12 +3,18 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import asdict
+from datetime import date
+from html import escape
 
 import folium
 import streamlit as st
 from streamlit_folium import st_folium
 
+import acceso_panel
+import aptitud
 import config
+import consulta_publica
 import graficos
 import indicadores
 import llm
@@ -24,12 +30,15 @@ ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/{}/MapServer/tile/{
 
 
 # ── Acciones de los botones ──────────────────────────────────────────────────
-def _agregar_lote(nombre: str | None, lat: float, lon: float, contorno: dict | None = None) -> None:
+def _agregar_lote(nombre: str | None, lat: float, lon: float, contorno: dict | None = None, *,
+                  origen: str = "lote", cultivo: str = "soja", riego: str = "Sin informar",
+                  suelo: str = "Sin informar", fecha_siembra: date | None = None) -> None:
     estado.siguiente_id = estado.get("siguiente_id", 0) + 1
     estado.lotes.append({
         "id": estado.siguiente_id,
         "nombre": nombre or f"Lote {len(estado.lotes) + 1}",
         "lat": lat, "lon": lon, "contorno": contorno, "hectareas": lotes.hectareas(contorno),
+        "origen": origen, "cultivo": cultivo, "riego": riego, "suelo": suelo, "fecha_siembra": fecha_siembra,
     })
     estado.update(lote_activo=len(estado.lotes) - 1, agregando=False, error_dibujo=None)
 
@@ -50,7 +59,7 @@ def guardar_dibujo(clave_mapa: str) -> None:
 
 def usar_pueblo() -> None:
     lat, lon = config.PUEBLOS[estado.pueblo]
-    _agregar_lote(f"Zona de {estado.pueblo}", lat, lon)
+    _agregar_lote(f"Zona de {estado.pueblo}", lat, lon, origen="zona")
 
 
 def ir_al_pueblo() -> None:
@@ -95,7 +104,7 @@ def mapa_para_dibujar() -> None:
     _fondo(m)
     for otro in estado.lotes:  # los lotes que ya tenés, en gris, como referencia
         if otro["contorno"]:
-            folium.GeoJson(otro["contorno"], tooltip=otro["nombre"],
+            folium.GeoJson(otro["contorno"], tooltip=escape(otro["nombre"]),
                            style_function=lambda _: {"color": "#AEB8C4", "weight": 2, "fillOpacity": 0.05}).add_to(m)
     lotes.agregar_herramientas(m)
     clave = f"mapa_dibujo_{estado.mapa_revision}"
@@ -140,11 +149,77 @@ def vista_para_marcar() -> None:
     if estado.error_dibujo:
         st.warning(estado.error_dibujo)
     mapa_para_dibujar()
+    with st.expander("Ingresar coordenadas o abrir una ficha"):
+        with st.form("coordenadas_lote"):
+            x, y = st.columns(2)
+            lat = x.text_input("Latitud", placeholder="-23,73", max_chars=24)
+            lon = y.text_input("Longitud", placeholder="-65,49", max_chars=24)
+            usar = st.form_submit_button("Marcar estas coordenadas")
+        if usar:
+            try:
+                punto = {"type": "Point", "coordinates": [float(lon.replace(",", ".")), float(lat.replace(",", "."))]}
+                lat, lon, _ = lotes.punto_de_consulta({"geometry": punto})
+            except ValueError:
+                st.warning("Revisá la latitud y la longitud.")
+            else:
+                _agregar_lote(None, lat, lon)
+                st.rerun()
+        archivo = st.file_uploader("Abrir una ficha de Agrotango", type=["json"], max_upload_size=1)
+        if st.button("Abrir ficha", disabled=archivo is None, key="btn_abrir_ficha") and archivo is not None:
+            try:
+                ficha = lotes.leer_ficha(archivo.getvalue())
+            except ValueError as error:
+                st.warning(str(error))
+            else:
+                _agregar_lote(**ficha)
+                st.rerun()
     if hay_lotes:
         st.button("Cancelar", on_click=cancelar)
 
 
 # ── Vista 2: el clima de un lote ─────────────────────────────────────────────
+@st.cache_data(ttl=86400, max_entries=256, show_spinner=False)
+def _relieve(parametros: dict) -> aptitud.Relieve | None:
+    return aptitud.consultar_relieve(parametros)
+
+
+def mostrar_aptitud(lote: dict, analisis: ui.Analisis | str) -> aptitud.Evaluacion | None:
+    ui.subtitulo("Antes de sembrar")
+    if lote.get("origen") == "zona":
+        st.info("Marcá el lote en el mapa para revisar su relieve. La consulta por pueblo muestra el clima de la zona.")
+        return None
+    if abs(lote["lat"]) >= 85:
+        st.info("No tenemos una lectura de relieve para ese punto.")
+        return None
+
+    lat, lon = round(lote["lat"], 5), round(lote["lon"], 5)
+    parametros = aptitud.parametros_relieve(lat, lon)
+    relieve = _relieve(parametros)
+    cargando = False
+    if relieve is None:
+        respuesta = consulta_publica.desde_navegador(
+            aptitud.URL_ELEVACION, parametros, clave=f"relieve_{lat}_{lon}", ttl=3600,
+        )
+        cargando = respuesta is None
+        relieve = aptitud.interpretar_relieve(respuesta)
+    lluvia = aptitud.lluvia_anual(analisis.clima) if not isinstance(analisis, str) else None
+    evaluacion = aptitud.evaluar(relieve, lluvia, lote["riego"], config.CULTIVOS[lote["cultivo"]]["nombre"].lower())
+    if cargando and evaluacion.nivel == "sin_datos":
+        st.caption("Buscando el relieve…")
+        return None
+
+    avisos = {"restriccion": st.error, "revisar": st.warning,
+              "sin_datos": st.info, "sin_restriccion": st.info}
+    avisos[evaluacion.nivel](f"**{evaluacion.titulo}**\n\n{evaluacion.detalle}")
+    x, y, z = st.columns(3)
+    x.metric("Altura estimada", f"{ui.num(relieve.altura_m)} m" if relieve else "—")
+    y.metric("Pendiente cerca del punto", f"{ui.num(relieve.pendiente_pct, 1)} %" if relieve else "—")
+    z.metric("Lluvia anual de la zona", f"{ui.num(lluvia)} mm" if lluvia is not None else "—")
+    st.caption("Lectura preliminar. Relieve de Copernicus DEM (90 m) vía Open-Meteo. "
+               "Lluvia promedio de NASA POWER. Revisá en el campo el suelo y el agua disponible.")
+    return evaluacion
+
+
 def vista_del_lote(lote: dict) -> None:
     with st.container(horizontal=True, vertical_alignment="bottom", key="fila_lotes"):
         if len(estado.lotes) > 1:
@@ -152,22 +227,45 @@ def vista_del_lote(lote: dict) -> None:
                                  format_func=lambda i: estado.lotes[i]["nombre"])
         st.button("Agregar lote", on_click=empezar_a_agregar, key="btn_agregar")
 
-    superficie = f"{ui.num(lote['hectareas'])} hectáreas" if lote["hectareas"] else "Zona del pueblo"
-    ui.titulo(lote["nombre"], superficie)
+    superficie = (f"{ui.num(lote['hectareas'], 1)} hectáreas" if lote["hectareas"]
+                  else "Zona del pueblo" if lote.get("origen") == "zona" else "Punto marcado")
+    ui.titulo(escape(lote["nombre"]), superficie)
+    st.caption(f"Latitud {ui.num(lote['lat'], 5)} · longitud {ui.num(lote['lon'], 5)}")
+    id_lote = lote["id"]
 
     c1, c2 = st.columns(2)
-    c1.segmented_control("¿Qué tenés sembrado?", list(config.CULTIVOS), key="cultivo", required=True,
-                         format_func=lambda k: config.CULTIVOS[k]["nombre"])
+    lote["cultivo"] = c1.segmented_control(
+        "Cultivo sembrado o previsto", list(config.CULTIVOS), key=f"cultivo_{id_lote}", required=True,
+        default=lote.get("cultivo", "soja"), format_func=lambda k: config.CULTIVOS[k]["nombre"],
+    )
     c2.segmented_control("¿Cuánto tiempo mirar?", config.VENTANAS, key="ventana", required=True,
                          format_func=config.VENTANA_TEXTO.get)
 
-    a = ui.analizar_lote(lote, estado.ventana, estado.cultivo)
+    with st.expander("Ficha del lote"):
+        st.text_input("Nombre del lote", value=lote["nombre"], key=f"nombre_{id_lote}", max_chars=40,
+                      on_change=renombrar, args=(id_lote,))
+        x, y, z = st.columns(3)
+        lote["riego"] = x.selectbox("Disponibilidad de riego", lotes.RIEGO_OPCIONES,
+                                   index=lotes.RIEGO_OPCIONES.index(lote["riego"]), key=f"riego_{id_lote}")
+        lote["suelo"] = y.selectbox("Tipo de suelo", lotes.SUELO_OPCIONES,
+                                   index=lotes.SUELO_OPCIONES.index(lote["suelo"]), key=f"suelo_{id_lote}")
+        lote["fecha_siembra"] = z.date_input("Fecha de siembra", value=lote["fecha_siembra"],
+                                            key=f"siembra_{id_lote}", format="DD/MM/YYYY")
+        ficha = {k: v for k, v in lote.items() if k != "id"}
+        st.download_button("Guardar ficha", json.dumps({"lote": ficha}, ensure_ascii=False, indent=2, default=str),
+                           file_name=f"agrotango_lote_{id_lote}.json", mime="application/json")
+        st.caption("El lote queda en esta sesión. Guardá la ficha para abrirlo de nuevo más adelante.")
+        st.button("Borrar este lote", on_click=borrar_lote, args=(id_lote,))
+
+    a = ui.analizar_lote(lote, estado.ventana, lote["cultivo"])
+    evaluacion = mostrar_aptitud(lote, a)
     if isinstance(a, str):
         st.warning(a)
         panel_tiempo.mostrar(lote["lat"], lote["lon"])
+        mapa_del_lote(lote)
         return
 
-    # Lo primero que se ve (también en el celular): el semáforo y las tarjetas
+    ui.subtitulo("Semáforo climático")
     izq, der = st.columns([3, 2], gap="large")
     with izq:
         ui.semaforo(a.ev)
@@ -181,7 +279,7 @@ def vista_del_lote(lote: dict) -> None:
         mapa_del_lote(lote)
 
     tiempo = panel_tiempo.mostrar(lote["lat"], lote["lon"])
-    ctx = tango(lote, a, tiempo.como_contexto() if tiempo is not None else None)
+    tango(lote, a, tiempo.como_contexto() if tiempo is not None else None, evaluacion)
 
     with st.expander("Ver gráficos"):
         t1, t2, t3, t4 = st.tabs(["Lluvia", "Calor", "Agua", "Cómo cambió"])
@@ -201,16 +299,8 @@ def vista_del_lote(lote: dict) -> None:
 
     with st.expander("Más opciones"):
         st.toggle("Modo Finanzas: riesgo de 0 a 100 para bancos y aseguradoras", key="finanzas")
-        st.text_input("Nombre del lote", value=lote["nombre"], key=f"nombre_{lote['id']}", max_chars=40,
-                      on_change=renombrar, args=(lote["id"],))
-        d1, d2 = st.columns(2)
-        ficha = {**ctx, "lote": {**ctx["lote"], "nombre": lote["nombre"], "contorno": lote["contorno"]}}
-        d1.download_button("Descargar ficha", json.dumps(ficha, ensure_ascii=False, indent=2),
-                           file_name=f"agrotango_{lote['nombre']}_{a.fin}.json", mime="application/json",
-                           width="stretch")
-        d2.download_button("Descargar planilla", a.serie.round(2).to_csv().encode("utf-8"),
-                           file_name=f"agrotango_{lote['nombre']}_{a.fin}.csv", mime="text/csv", width="stretch")
-        st.button("Borrar este lote", on_click=borrar_lote, args=(lote["id"],))
+        st.download_button("Descargar planilla del clima", a.serie.round(2).to_csv().encode("utf-8"),
+                           file_name=f"agrotango_lote_{id_lote}_{a.fin}.csv", mime="text/csv")
 
 
 # ── Tango ────────────────────────────────────────────────────────────────────
@@ -218,7 +308,7 @@ def resumen_de_lotes() -> list[dict]:
     """Semáforo de cada lote marcado, para que Tango diga por cuál empezar la recorrida."""
     filas = []
     for otro in estado.lotes:
-        r = ui.analizar_lote(otro, estado.ventana, estado.cultivo)
+        r = ui.analizar_lote(otro, estado.ventana, otro["cultivo"])
         evaluado = not isinstance(r, str) and r.ev["score"] is not None
         filas.append({
             "nombre": otro["nombre"],
@@ -229,13 +319,19 @@ def resumen_de_lotes() -> list[dict]:
     return filas
 
 
-def tango(lote: dict, a: ui.Analisis, tiempo_actual: dict | None) -> dict:
-    """Resumen de Tango, preguntas sugeridas, chat y voz. Devuelve el contexto que usó."""
+def tango(lote: dict, a: ui.Analisis, tiempo_actual: dict | None, evaluacion: aptitud.Evaluacion | None) -> None:
+    """Resumen de Tango, preguntas sugeridas, chat y voz."""
     finanzas = estado.finanzas
     ui.subtitulo("Lectura para bancos y aseguradoras" if finanzas else "Tango te explica")
-    ctx = indicadores.contexto_tango(a.ind, a.ev, lat=lote["lat"], lon=lote["lon"], fecha=a.fin, cultivo=estado.cultivo,
+    ctx = indicadores.contexto_tango(a.ind, a.ev, lat=lote["lat"], lon=lote["lon"], fecha=a.fin, cultivo=lote["cultivo"],
                                      clima_periodo=a.clima.get("periodo", ""), origen=a.origen,
                                      modo="finanzas" if finanzas else "general")
+    if evaluacion:
+        ctx["aptitud"] = asdict(evaluacion)
+    ctx["manejo"] = {"riego": lote["riego"], "suelo": lote["suelo"],
+                     "fecha_siembra": lote["fecha_siembra"].isoformat() if lote["fecha_siembra"] else None}
+    if evaluacion and evaluacion.nivel == "restriccion" and not finanzas:
+        st.caption(f"{evaluacion.titulo}. El resumen de Tango describe el clima de la zona.")
     pedido = llm.PEDIDO_FINANZAS if finanzas else llm.PEDIDO_INFORME
     clave = hashlib.sha1(json.dumps(ctx, sort_keys=True, default=str).encode()).hexdigest()
     # La hora del tiempo se actualiza durante una misma charla.
@@ -258,7 +354,8 @@ def tango(lote: dict, a: ui.Analisis, tiempo_actual: dict | None) -> dict:
         respuesta_nueva = st.container()  # la pregunta nueva se muestra acá, seguida de la charla anterior
 
         sugerencias = (["¿Por qué dio ese valor?", "¿Qué mirar del seguro?", "¿Cuándo revisarlo?"] if finanzas else
-                       ["¿Qué lote recorro primero?", "¿Qué tiempo hace ahora?", "¿Cuánto llovió?"])
+                       ["¿Qué lote recorro primero?", "¿Qué tiempo hace ahora?", "¿Puedo sembrar acá?"]
+                       if evaluacion else ["¿Qué lote recorro primero?", "¿Qué tiempo hace ahora?", "¿Cuánto llovió?"])
         sugerida = None
         with st.container(horizontal=True, key="sugerencias"):
             for i, s in enumerate(sugerencias):
@@ -309,10 +406,13 @@ def tango(lote: dict, a: ui.Analisis, tiempo_actual: dict | None) -> dict:
                 st.warning(str(error))
         if audio_guardado is not None and audio_guardado[0] == ultimo_texto:
             st.audio(audio_guardado[1], format=audio_guardado[2], autoplay=reproducir)
-    return ctx
 
 
 # ── Página ───────────────────────────────────────────────────────────────────
+if not acceso_panel.permitir_entrada():
+    st.stop()
+st.button("Cerrar sesión", on_click=acceso_panel.cerrar_sesion)
+
 if estado.agregando or not estado.lotes:
     vista_para_marcar()
 else:
