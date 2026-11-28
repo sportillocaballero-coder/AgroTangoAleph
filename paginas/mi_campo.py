@@ -11,7 +11,6 @@ import folium
 import streamlit as st
 from streamlit_folium import st_folium
 
-import acceso_panel
 import aptitud
 import config
 import consulta_publica
@@ -409,10 +408,6 @@ def tango(lote: dict, a: ui.Analisis, tiempo_actual: dict | None, evaluacion: ap
 
 
 # ── Página ───────────────────────────────────────────────────────────────────
-if not acceso_panel.permitir_entrada():
-    st.stop()
-st.button("Cerrar sesión", on_click=acceso_panel.cerrar_sesion)
-
 if estado.agregando or not estado.lotes:
     vista_para_marcar()
 else:

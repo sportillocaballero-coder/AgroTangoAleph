@@ -5,7 +5,7 @@ Agrotango tiene tres niveles para distintos usos en el campo.
 | Nivel | Qué incluye |
 |---|---|
 | **1 · Acceso libre** | Búsqueda de localidades argentinas con Georef, tiempo y pronóstico con Open-Meteo, lluvia reciente de NASA POWER y guía de términos. |
-| **2 · Mi campo** | Panel por invitación con lotes dibujados, fichas de cultivo, suelo y riego, revisión del terreno, semáforo climático y Tango. |
+| **2 · Mi campo** | Panel abierto con lotes dibujados, fichas de cultivo, suelo y riego, revisión del terreno, semáforo climático y Tango. |
 | **3 · Monitoreo en campo** | Servicio previsto con asesor humano y sensores instalados en distintos sectores del campo. |
 
 El panel mantiene los lotes dentro de la sesión. La ficha JSON conserva el contorno y los datos ingresados.
@@ -61,8 +61,6 @@ streamlit run app.py
 
 Se abre en <http://localhost:8501>.
 
-Para abrir **Mi campo**, configurá `AGROTANGO_PANEL_CODE` en `.streamlit/secrets.toml` o en el entorno de Render.
-El código de invitación habilita la sesión. El acceso libre funciona sin código.
 
 ### Usar la voz de Tango
 

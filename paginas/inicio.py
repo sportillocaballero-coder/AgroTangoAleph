@@ -81,4 +81,4 @@ with st.expander("Cómo usar estos datos en el campo"):
         "**Temperatura mínima.** Si se acerca a 0 °C, prestá atención a los sectores bajos del campo y a los cultivos sensibles."
     )
 
-st.page_link(ui.PAGINA_CAMPO, label="Ingresar a Mi campo")
+st.page_link(ui.PAGINA_CAMPO, label="Abrir Mi campo")

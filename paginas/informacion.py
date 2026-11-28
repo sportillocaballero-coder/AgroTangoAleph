@@ -14,7 +14,7 @@ with st.container(horizontal=True, gap="medium"):
         st.page_link(ui.PAGINA_INICIO, label="Consultar el clima")
     with st.container(border=True):
         st.subheader("2 · Mi campo", anchor=False)
-        st.write("Panel privado para dibujar lotes, registrar cultivo y riego, revisar el semáforo y conversar con Tango.")
+        st.write("Dibujá lotes, registrá cultivo y riego, revisá el semáforo y conversá con Tango.")
         st.page_link(ui.PAGINA_CAMPO, label="Entrar al panel")
     with st.container(border=True):
         st.subheader("3 · Monitoreo en campo", anchor=False)
