@@ -3,11 +3,13 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
+import logging
 from math import isfinite
 
 import requests
 
 URL = "https://api.open-meteo.com/v1/forecast"
+_LOG = logging.getLogger(__name__)
 VARIABLES = (
     "temperature_2m", "apparent_temperature", "relative_humidity_2m", "weather_code",
     "cloud_cover", "uv_index", "wind_speed_10m", "wind_gusts_10m", "precipitation",
@@ -70,6 +72,7 @@ def _interpretar(datos: dict, ahora: datetime) -> TiempoActual:
 
     antiguedad = ahora - fecha
     if not -timedelta(minutes=15) <= antiguedad <= timedelta(hours=1):
+        _LOG.warning("Open-Meteo: dato fuera del intervalo (desfase de %.0f minutos)", antiguedad.total_seconds() / 60)
         raise TiempoNoDisponible
 
     cielo = CIELO.get(_numero(actual, "weather_code", 0, 99))
@@ -108,6 +111,11 @@ def obtener(lat: float, lon: float) -> TiempoActual:
         )
         respuesta.raise_for_status()
         datos = respuesta.json()
+    except requests.HTTPError as error:
+        codigo = error.response.status_code if error.response is not None else "desconocido"
+        _LOG.warning("Open-Meteo: HTTP %s", codigo)
+        raise TiempoNoDisponible from error
     except (requests.RequestException, ValueError) as error:
+        _LOG.warning("Open-Meteo: %s", type(error).__name__)
         raise TiempoNoDisponible from error
     return _interpretar(datos, datetime.now(timezone.utc))
