@@ -21,6 +21,7 @@ AVATAR_PERSONA = str(RAIZ / "assets" / "persona.svg")
 PAGINA_INICIO = "paginas/inicio.py"
 PAGINA_CAMPO = "paginas/mi_campo.py"
 PAGINA_INFO = "paginas/informacion.py"
+PAGINA_SIMULADOR = "paginas/simulador_campanas.py"
 
 
 # ── Formato ──────────────────────────────────────────────────────────────────

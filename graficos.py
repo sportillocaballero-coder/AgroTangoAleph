@@ -123,7 +123,8 @@ def balance(serie: pd.DataFrame) -> go.Figure:
     return _base(fig, " mm")
 
 
-def evolucion(evol: pd.DataFrame, desde_rojo: date | None = None) -> go.Figure:
+def evolucion(evol: pd.DataFrame, desde_rojo: date | None = None, *,
+              etiqueta_alerta: str = "En alerta desde") -> go.Figure:
     """Score de riesgo día a día sobre las bandas del semáforo."""
     c = config.CORTES_SCORE
     fig = go.Figure()
@@ -134,15 +135,17 @@ def evolucion(evol: pd.DataFrame, desde_rojo: date | None = None) -> go.Figure:
                       annotation=dict(text=info["titulo"], font=dict(color=TEXTO_2, size=12)),
                       annotation_position="right")
     fig.add_trace(go.Scatter(
-        x=evol.index, y=evol["score"], name="Riesgo en los últimos 30 días",
-        line=dict(color=TEXTO, width=2), customdata=evol["nivel"].map(lambda n: config.NIVELES[n]["titulo"]),
+        x=evol.index, y=evol["score"], name="Riesgo climático", mode="lines+markers",
+        line=dict(color=TEXTO, width=2),
+        marker=dict(size=4, color=evol["nivel"].map(lambda n: config.NIVELES[n]["color"])),
+        customdata=evol["nivel"].map(lambda n: config.NIVELES[n]["titulo"]),
         hovertemplate="%{y:.0f}/100 · %{customdata}<extra></extra>",
     ))
     if desde_rojo is not None:
         x = pd.Timestamp(desde_rojo)
         fig.add_vline(x=x, line=dict(color=config.NIVELES["rojo"]["color"], width=2, dash="dot"))
         fig.add_annotation(x=x, y=98, yanchor="top", xanchor="left", xshift=6, showarrow=False,
-                           text=f"En alerta desde el {desde_rojo:%d/%m}", font=dict(color=TEXTO, size=13))
+                           text=f"{etiqueta_alerta} · {desde_rojo:%d/%m}", font=dict(color=TEXTO, size=13))
     fig.update_yaxes(range=[0, 100])
     fig.update_layout(showlegend=False)
     return _base(fig, "")

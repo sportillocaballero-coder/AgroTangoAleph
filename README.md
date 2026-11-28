@@ -11,6 +11,11 @@ Agrotango tiene tres niveles para distintos usos en el campo.
 El panel mantiene los lotes dentro de la sesión. La ficha JSON conserva el contorno y los datos ingresados.
 Se puede recuperar desde **Agregar lote → Ingresar coordenadas o abrir una ficha**.
 
+El **Simulador** permite recorrer las campañas de Pergamino 2018/19 y 2022/23. Cada fecha aplica el semáforo
+a los 30 días previos con un rezago simulado de 3 días. La lluvia habitual usa el período 2001–2017, anterior
+a las dos campañas. Los archivos de NASA POWER están en `data/simulador/`, así que la reproducción funciona
+sin pedir datos en vivo.
+
 El mismo análisis se puede ver en **Modo Finanzas**: un **score de riesgo climático de 0 a 100** por lote, pensado
 para bancos, aseguradoras y acopios que deciden un crédito, un seguro o un adelanto de cosecha.
 

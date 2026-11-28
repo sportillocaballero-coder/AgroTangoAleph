@@ -52,11 +52,12 @@ st.markdown(f"<style>{css}\n{iconos.css_botones(ICONOS_BOTONES)}</style>", unsaf
 paginas = [
     st.Page(ui.PAGINA_INICIO, title="Clima", default=True),
     st.Page(ui.PAGINA_CAMPO, title="Mi campo"),
+    st.Page(ui.PAGINA_SIMULADOR, title="Simulador", url_path="simulador"),
     st.Page(ui.PAGINA_INFO, title="Niveles"),
 ]
 actual = st.navigation(paginas, position="hidden")
 
-# Barra de arriba: logo y las tres secciones.
+# Barra de arriba: logo y navegación.
 with st.container(horizontal=True, vertical_alignment="center", key="barra"):
     if ui.ICONO.is_file():
         with st.container(width="content", key="identidad_agrotango"):
