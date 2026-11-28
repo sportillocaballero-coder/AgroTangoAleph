@@ -65,6 +65,8 @@ def _numero(actual: dict, clave: str, minimo: float, maximo: float) -> float | N
 def _interpretar(datos: dict, ahora: datetime) -> TiempoActual:
     try:
         actual = datos["current"]
+        if not isinstance(actual, dict):
+            raise TypeError("Se esperaban las condiciones del tiempo actual")
         zona = timezone(timedelta(seconds=datos["utc_offset_seconds"]))
         fecha = datetime.fromtimestamp(actual["time"], zona)
     except (KeyError, TypeError, ValueError, OverflowError, OSError) as error:
@@ -95,19 +97,25 @@ def _interpretar(datos: dict, ahora: datetime) -> TiempoActual:
     )
 
 
-def obtener(lat: float, lon: float) -> TiempoActual:
-    """Pide la estimación de la franja actual, en °C, km/h y mm."""
+def parametros(lat: float, lon: float) -> dict:
     if not (isfinite(lat) and isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180):
         raise TiempoNoDisponible
+    return {
+        "latitude": lat, "longitude": lon, "current": ",".join(VARIABLES),
+        "timezone": "auto", "timeformat": "unixtime", "forecast_days": 1,
+        "temperature_unit": "celsius", "wind_speed_unit": "kmh", "precipitation_unit": "mm",
+    }
+
+
+def interpretar_respuesta(datos: dict) -> TiempoActual:
+    return _interpretar(datos, datetime.now(timezone.utc))
+
+
+def obtener(lat: float, lon: float) -> TiempoActual:
+    """Pide la estimación de la franja actual, en °C, km/h y mm."""
     try:
         respuesta = requests.get(
-            URL,
-            params={
-                "latitude": lat, "longitude": lon, "current": ",".join(VARIABLES),
-                "timezone": "auto", "timeformat": "unixtime", "forecast_days": 1,
-                "temperature_unit": "celsius", "wind_speed_unit": "kmh", "precipitation_unit": "mm",
-            },
-            timeout=(4, 7),
+            URL, params=parametros(lat, lon), timeout=(4, 7),
         )
         respuesta.raise_for_status()
         datos = respuesta.json()
@@ -118,4 +126,4 @@ def obtener(lat: float, lon: float) -> TiempoActual:
     except (requests.RequestException, ValueError) as error:
         _LOG.warning("Open-Meteo: %s", type(error).__name__)
         raise TiempoNoDisponible from error
-    return _interpretar(datos, datetime.now(timezone.utc))
+    return interpretar_respuesta(datos)
