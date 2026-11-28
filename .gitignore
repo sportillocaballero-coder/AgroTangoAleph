@@ -1,0 +1,16 @@
+# Entorno y cachés
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secretos: nunca al repo
+.streamlit/secrets.toml
+.env
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# data/respaldo/ SÍ se sube: es la copia offline para que la demo ande sin internet

@@ -1,0 +1,21 @@
+[theme]
+# Estética tipo SpaceX: negro, blanco, líneas finas y esquinas rectas
+base = "dark"
+primaryColor = "#FFFFFF"
+backgroundColor = "#000000"
+secondaryBackgroundColor = "#111113"
+textColor = "#F0F0FA"
+font = "Barlow:https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap"
+baseRadius = "none"
+buttonRadius = "none"
+borderColor = "#3A3A40"
+showWidgetBorder = true
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[server]
+runOnSave = true

@@ -1,0 +1,175 @@
+/* Agrotango: estética tipo SpaceX. Fondo negro, texto blanco, títulos en mayúsculas espaciadas,
+   líneas finas y esquinas rectas. Letra grande para que se lea bien a cualquier edad. */
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap');
+
+:root {
+  --fondo: #000000;
+  --panel: #0B0B0C;
+  --panel-2: #161618;
+  --borde: #2E2E33;
+  --linea: #F0F0FA;
+  --texto: #F0F0FA;
+  --texto-2: #A8A8AE;
+  --fuente: "Barlow", "D-DIN", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
+}
+
+html { font-size: 19px; }
+html, body, .stApp, .stMarkdown, button, input, textarea, select, label { font-family: var(--fuente) !important; }
+.stApp { background: var(--fondo); }
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stMainBlockContainer"], .block-container { padding-top: 1rem; padding-bottom: 3rem; max-width: 1200px; }
+[data-testid="stMarkdownContainer"] p, [data-testid="stMarkdownContainer"] li { font-size: 1.08rem; line-height: 1.6; }
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { font-size: .95rem; color: var(--texto-2); }
+
+/* Todo con esquinas rectas */
+*, *::before, *::after { border-radius: 0 !important; }
+
+/* ── Barra de arriba ──────────────────────────────────────────────────── */
+.st-key-barra { padding: 6px 0 14px; margin-bottom: 8px; border-bottom: 1px solid var(--borde); gap: 6px; }
+.marca { margin-right: 28px; font-size: 1.55rem; font-weight: 700; letter-spacing: .32em; text-transform: uppercase; color: var(--texto); }
+[class*="st-key-nav_"] a {
+  display: flex; align-items: center; min-height: 48px; padding: 0 14px;
+  background: transparent; border: 0; border-bottom: 2px solid transparent;
+}
+[class*="st-key-nav_"] a:hover { background: transparent; border-bottom-color: var(--texto-2); }
+[class*="st-key-nav_"] a p, [class*="st-key-nav_"] a span {
+  font-size: .98rem !important; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--texto) !important;
+}
+[class*="st-key-nav_"][class*="_activa"] a { border-bottom-color: var(--linea); }
+
+/* ── Títulos ──────────────────────────────────────────────────────────── */
+/* (con [data-testid] adelante para ganarle a los estilos propios de Streamlit para h1 y h2) */
+[data-testid="stMarkdownContainer"] h1.titulo {
+  margin: 1.2rem 0 .4rem; padding: 0; font-size: 2.7rem; font-weight: 700; line-height: 1.1;
+  letter-spacing: .04em; text-transform: uppercase; color: var(--texto);
+}
+.bajada { margin: 0 0 1.4rem; font-size: 1.2rem; color: var(--texto-2); }
+[data-testid="stMarkdownContainer"] h2.subtitulo {
+  margin: 2.4rem 0 1rem; padding: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.2;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--texto);
+}
+[data-testid="stHeading"] h3, [data-testid="stHeadingWithActionElements"] h3 {
+  font-size: 1.15rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
+}
+
+/* ── Botones: borde fino que se llena al pasar el mouse ───────────────── */
+.stButton > button, .stDownloadButton > button {
+  min-height: 52px; padding: 0 24px; border: 2px solid var(--linea); background: transparent; color: var(--texto);
+  transition: background .15s, color .15s;
+}
+.stButton > button p, .stDownloadButton > button p { font-size: .95rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.stButton > button:hover, .stDownloadButton > button:hover { background: var(--linea); color: var(--fondo); border-color: var(--linea); }
+.stButton > button[kind="primary"] { background: var(--linea); color: var(--fondo); border-color: var(--linea); }
+.stButton > button[kind="primary"]:hover { background: transparent; color: var(--texto); }
+/* Preguntas sugeridas: en minúscula, para leerlas como preguntas */
+.st-key-sugerencias button { border-width: 1px; border-color: var(--texto-2); }
+.st-key-sugerencias button p { text-transform: none; letter-spacing: .01em; font-weight: 500; font-size: 1.02rem; }
+
+/* Botón grande que lleva a "Mi campo" */
+.st-key-boton_grande a {
+  display: inline-flex; align-items: center; min-height: 60px; padding: 0 34px; margin-top: 10px;
+  background: var(--linea); border: 2px solid var(--linea); transition: background .15s;
+}
+.st-key-boton_grande a:hover { background: transparent; }
+.st-key-boton_grande a p, .st-key-boton_grande a span {
+  font-size: 1.02rem !important; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--fondo) !important;
+}
+.st-key-boton_grande a:hover p { color: var(--texto) !important; }
+
+/* Controles */
+[data-testid="stWidgetLabel"] p { font-size: .9rem !important; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--texto-2); }
+[data-testid="stButtonGroup"] button { min-height: 50px; padding: 0 20px; }
+[data-testid="stButtonGroup"] button p { font-size: 1rem; font-weight: 600; letter-spacing: .06em; }
+[data-testid="stExpander"] details { border-color: var(--borde); background: transparent; }
+[data-testid="stExpander"] summary p { font-size: .95rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+iframe { border: 1px solid var(--borde) !important; }
+
+/* ── Semáforo ─────────────────────────────────────────────────────────── */
+.semaforo {
+  display: flex; align-items: center; gap: 26px; padding: 22px 26px; margin-bottom: 14px;
+  background: var(--panel); border: 1px solid var(--borde); border-left: 6px solid var(--c);
+}
+.luces { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--fondo); border: 1px solid var(--borde); }
+.luz { display: inline-block; width: 30px; height: 30px; border: 2px solid #3A3A40; background: transparent; }
+.luz.on { background: var(--l); border-color: var(--l); }
+.sem-titulo { font-size: 2.5rem; font-weight: 700; line-height: 1.05; letter-spacing: .08em; text-transform: uppercase; color: var(--texto); }
+.sem-frase { margin-top: 6px; font-size: 1.2rem; color: var(--texto); }
+
+/* ── Tarjetas de los indicadores ──────────────────────────────────────── */
+.tarjetas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 10px; }
+.tarjeta { padding: 18px 20px; background: var(--panel); border: 1px solid var(--borde); border-top: 3px solid var(--c); }
+.t-titulo { font-size: .85rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--texto-2); }
+.t-valor { margin-top: 8px; font-size: 2.5rem; font-weight: 700; line-height: 1.1; color: var(--texto); }
+.t-unidad { margin-left: 6px; font-size: 1.05rem; font-weight: 500; color: var(--texto-2); }
+.t-detalle { margin-top: 2px; font-size: 1rem; color: var(--texto-2); }
+.t-chip { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 4px 10px;
+  border: 1px solid var(--borde); font-size: .8rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--texto); }
+.t-chip i { display: inline-block; width: 10px; height: 10px; background: var(--c); }
+
+/* ── Modo Finanzas ────────────────────────────────────────────────────── */
+.score { padding: 20px 24px; margin-bottom: 14px; background: var(--panel); border: 1px solid var(--borde); }
+.score-fila { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; }
+.score-num { font-size: 3.6rem; font-weight: 700; line-height: 1; color: var(--texto); }
+.score-num span { font-size: 1.1rem; font-weight: 500; color: var(--texto-2); }
+.score-cat { font-size: .95rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--texto); }
+.score-cat i { display: inline-block; width: 12px; height: 12px; margin-right: 10px; background: var(--c); }
+.medidor { position: relative; display: flex; gap: 2px; height: 10px; margin: 20px 0 8px; }
+.tramo { height: 100%; }
+.aguja { position: absolute; top: -8px; width: 4px; height: 26px; background: var(--texto); transform: translateX(-2px); }
+.medidor-etq { display: flex; justify-content: space-between; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--texto-2); }
+
+/* ── Pasos y colores ──────────────────────────────────────────────────── */
+.pasos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.paso { padding: 20px 22px; background: var(--panel); border: 1px solid var(--borde); }
+.paso-num { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+  border: 1px solid var(--linea); color: var(--texto); font-size: 1.1rem; font-weight: 700; }
+.paso-titulo { margin-top: 16px; font-size: 1.05rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--texto); }
+.paso-texto { margin-top: 6px; font-size: 1.05rem; color: var(--texto-2); }
+.pasos.chicos .paso { padding: 16px 18px; }
+.pasos.chicos .paso-num { width: 34px; height: 34px; font-size: 1rem; }
+
+.colores { display: flex; flex-direction: column; border-top: 1px solid var(--borde); }
+.color-fila { display: flex; align-items: center; gap: 18px; padding: 14px 4px; border-bottom: 1px solid var(--borde); font-size: 1.1rem; }
+.color-fila .luz { flex: none; width: 22px; height: 22px; }
+.color-fila b { min-width: 8rem; font-size: .95rem; letter-spacing: .14em; text-transform: uppercase; color: var(--texto); }
+.color-fila span:last-child { color: var(--texto-2); }
+
+/* ── Información ──────────────────────────────────────────────────────── */
+.tarjetas-info { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.info { padding: 20px 22px; background: var(--panel); border: 1px solid var(--borde); }
+.info-titulo { margin: 0 0 8px; font-size: 1.02rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--texto); }
+.info-texto { font-size: 1.05rem; line-height: 1.55; color: var(--texto-2); }
+.info-texto b { color: var(--texto); }
+.fuentes { margin-bottom: 14px; border-top: 1px solid var(--borde); }
+.fuente { display: grid; grid-template-columns: 11rem 1fr; gap: 16px; align-items: baseline; padding: 16px 4px;
+  border-bottom: 1px solid var(--borde); font-size: 1.05rem; }
+.fuente b { font-size: .95rem; letter-spacing: .14em; text-transform: uppercase; color: var(--texto); }
+.fuente span:last-child { color: var(--texto-2); }
+
+/* ── El tiempo ahora ──────────────────────────────────────────────────── */
+.st-key-tiempo_actual { padding: 18px 22px; margin: 4px 0 8px; background: var(--panel); border: 1px solid var(--borde); }
+[data-testid="stMetricLabel"] p { font-size: .8rem !important; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--texto-2); }
+[data-testid="stMetricValue"] { font-size: 1.9rem; font-weight: 700; }
+
+/* ── Tango ────────────────────────────────────────────────────────────── */
+[data-testid="stChatMessage"] { padding: 16px 18px; background: var(--panel); border: 1px solid var(--borde); }
+[data-testid="stChatMessage"] img { object-fit: contain; }
+[data-testid="stChatInput"] textarea { font-size: 1.05rem; }
+
+/* Pestañas */
+.stTabs [data-baseweb="tab"] p { font-size: .92rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+
+.pie { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--borde); font-size: .9rem; line-height: 1.7; color: var(--texto-2); }
+
+/* ── Celular ──────────────────────────────────────────────────────────── */
+@media (max-width: 760px) {
+  html { font-size: 18px; }
+  [data-testid="stMarkdownContainer"] h1.titulo { font-size: 1.9rem; }
+  [data-testid="stMarkdownContainer"] h2.subtitulo { font-size: 1.25rem; }
+  .marca { width: 100%; margin: 0 0 4px; font-size: 1.3rem; }
+  [class*="st-key-nav_"] a { padding: 0 10px; }
+  .pasos, .tarjetas-info, .tarjetas { grid-template-columns: 1fr; }
+  .semaforo { gap: 16px; padding: 16px; }
+  .sem-titulo { font-size: 1.9rem; }
+  .fuente { grid-template-columns: 1fr; gap: 4px; }
+}
