@@ -12,11 +12,12 @@ _componente = st.components.v2.component(
 )
 
 
-def desde_navegador(url: str, parametros: dict, *, clave: str, ttl: int = 600) -> dict | None:
+def desde_navegador(url: str, parametros: dict, *, clave: str, ttl: int = 600,
+                    reintentar: bool = False) -> dict | None:
     """None mientras carga, un diccionario vacío cuando falla."""
     resultado = _componente(
         key=f"{clave}_{int(time() // ttl)}",
-        data={"url": url, "parametros": parametros},
+        data={"url": url, "parametros": parametros, "reintentar": reintentar},
         default={"respuesta": None},
         on_respuesta_change=lambda: None,
     )
